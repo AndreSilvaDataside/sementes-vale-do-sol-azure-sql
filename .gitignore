@@ -1,0 +1,8 @@
+# Gerado por infra/01-criar-azure-sql.ps1 - contem ID da assinatura e usuario administrador
+infra/ambiente.json
+
+# Arquivos locais de editor/sistema
+.vscode/
+*.log
+Thumbs.db
+.DS_Store

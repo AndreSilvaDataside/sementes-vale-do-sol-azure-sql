@@ -1,0 +1,396 @@
+/* =====================================================================
+   Sementes Vale do Sol - Tabelas no padrao TOTVS Protheus
+   Empresa 01, filial 01 (sem filiais) -> sufixo de tabela 010
+
+   Convencoes seguidas (como o DBAccess cria no SQL Server):
+   - campos caractere VARCHAR com default ' ', numericos FLOAT com default 0
+   - datas em VARCHAR(8) no formato AAAAMMDD
+   - D_E_L_E_T_ = ' ' (ativo) ou '*' (deletado), R_E_C_N_O_ e R_E_C_D_E_L_
+   Simplificacoes:
+   - apenas um subconjunto dos campos de cada tabela
+   - R_E_C_N_O_ como IDENTITY (no Protheus quem controla e o DBAccess)
+   - tabelas ZA* sao customizacoes (padrao de mercado para campos/tabelas
+     de cliente) com os controles especificos de semente
+   ===================================================================== */
+SET NOCOUNT ON;
+GO
+
+DROP TABLE IF EXISTS
+    dbo.SD2010, dbo.SF2010, dbo.DAI010, dbo.DAK010, dbo.SC6010, dbo.SC5010,
+    dbo.ZA3010, dbo.ZA2010, dbo.SB2010, dbo.SB8010, dbo.SD3010, dbo.SC2010,
+    dbo.SA4010, dbo.SA1010, dbo.ZA4010, dbo.SB1010, dbo.ZA1010, dbo.NNR010, dbo.SBM010;
+GO
+
+/* ---------------------------------------------------------------------
+   CADASTROS
+   --------------------------------------------------------------------- */
+
+-- SBM - Grupos de produto
+CREATE TABLE dbo.SBM010 (
+    BM_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    BM_GRUPO     VARCHAR(4)  NOT NULL DEFAULT ' ',
+    BM_DESC      VARCHAR(30) NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SBM010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SBM0101 ON dbo.SBM010 (BM_FILIAL, BM_GRUPO, R_E_C_D_E_L_);
+
+-- NNR - Locais de estoque (armazens)
+CREATE TABLE dbo.NNR010 (
+    NNR_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    NNR_CODIGO   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    NNR_DESCRI   VARCHAR(20) NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT NNR010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX NNR0101 ON dbo.NNR010 (NNR_FILIAL, NNR_CODIGO, R_E_C_D_E_L_);
+
+-- ZA1 - Cultivares (customizada)
+CREATE TABLE dbo.ZA1010 (
+    ZA1_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    ZA1_COD      VARCHAR(6)  NOT NULL DEFAULT ' ',
+    ZA1_DESC     VARCHAR(30) NOT NULL DEFAULT ' ',
+    ZA1_CULTUR   VARCHAR(10) NOT NULL DEFAULT ' ',   -- SOJA, MILHO, TRIGO
+    ZA1_OBTENT   VARCHAR(30) NOT NULL DEFAULT ' ',   -- obtentor/detentor da cultivar
+    ZA1_GRPMAT   VARCHAR(5)  NOT NULL DEFAULT ' ',   -- grupo de maturacao / ciclo
+    ZA1_RNC      VARCHAR(10) NOT NULL DEFAULT ' ',   -- registro no RNC/MAPA (ficticio)
+    ZA1_PMS      FLOAT       NOT NULL DEFAULT 0,     -- peso de mil sementes (g)
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT ZA1010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX ZA10101 ON dbo.ZA1010 (ZA1_FILIAL, ZA1_COD, R_E_C_D_E_L_);
+
+-- SB1 - Produtos
+CREATE TABLE dbo.SB1010 (
+    B1_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B1_COD       VARCHAR(15) NOT NULL DEFAULT ' ',
+    B1_DESC      VARCHAR(30) NOT NULL DEFAULT ' ',
+    B1_TIPO      VARCHAR(2)  NOT NULL DEFAULT ' ',   -- MP, PA, SP
+    B1_UM        VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B1_LOCPAD    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B1_GRUPO     VARCHAR(4)  NOT NULL DEFAULT ' ',
+    B1_RASTRO    VARCHAR(1)  NOT NULL DEFAULT ' ',   -- L = controla lote, N = nao
+    B1_PRV1      FLOAT       NOT NULL DEFAULT 0,     -- preco de venda de referencia
+    B1_CUSTD     FLOAT       NOT NULL DEFAULT 0,     -- custo standard
+    B1_MSBLQL    VARCHAR(1)  NOT NULL DEFAULT '2',   -- 1 = bloqueado, 2 = liberado
+    B1_XCULTIV   VARCHAR(6)  NOT NULL DEFAULT ' ',   -- cultivar (ZA1)
+    B1_XESTAG    VARCHAR(3)  NOT NULL DEFAULT ' ',   -- BRU, BEN, TSI, INS, RES
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SB1010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SB10101 ON dbo.SB1010 (B1_FILIAL, B1_COD, R_E_C_D_E_L_);
+
+-- ZA4 - Receitas de TSI (customizada): dose de cada insumo por 100 kg de semente
+CREATE TABLE dbo.ZA4010 (
+    ZA4_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    ZA4_COD      VARCHAR(6)  NOT NULL DEFAULT ' ',
+    ZA4_ITEM     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    ZA4_DESC     VARCHAR(30) NOT NULL DEFAULT ' ',
+    ZA4_CULTUR   VARCHAR(10) NOT NULL DEFAULT ' ',
+    ZA4_INSUMO   VARCHAR(15) NOT NULL DEFAULT ' ',   -- B1_COD do insumo
+    ZA4_DOSE     FLOAT       NOT NULL DEFAULT 0,     -- na UM do insumo / 100 kg semente
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT ZA4010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX ZA40101 ON dbo.ZA4010 (ZA4_FILIAL, ZA4_COD, ZA4_ITEM, R_E_C_D_E_L_);
+
+-- SA1 - Clientes
+CREATE TABLE dbo.SA1010 (
+    A1_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    A1_COD       VARCHAR(6)  NOT NULL DEFAULT ' ',
+    A1_LOJA      VARCHAR(2)  NOT NULL DEFAULT ' ',
+    A1_NOME      VARCHAR(40) NOT NULL DEFAULT ' ',
+    A1_NREDUZ    VARCHAR(20) NOT NULL DEFAULT ' ',
+    A1_PESSOA    VARCHAR(1)  NOT NULL DEFAULT ' ',   -- F fisica, J juridica
+    A1_TIPO      VARCHAR(1)  NOT NULL DEFAULT ' ',   -- L produtor rural, R revendedor
+    A1_CGC       VARCHAR(14) NOT NULL DEFAULT ' ',   -- CPF/CNPJ (ficticio)
+    A1_MUN       VARCHAR(30) NOT NULL DEFAULT ' ',
+    A1_EST       VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SA1010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SA10101 ON dbo.SA1010 (A1_FILIAL, A1_COD, A1_LOJA, R_E_C_D_E_L_);
+
+-- SA4 - Transportadoras
+CREATE TABLE dbo.SA4010 (
+    A4_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    A4_COD       VARCHAR(6)  NOT NULL DEFAULT ' ',
+    A4_NOME      VARCHAR(40) NOT NULL DEFAULT ' ',
+    A4_CGC       VARCHAR(14) NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SA4010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SA40101 ON dbo.SA4010 (A4_FILIAL, A4_COD, R_E_C_D_E_L_);
+
+/* ---------------------------------------------------------------------
+   ESTOQUE / PCP / TSI
+   --------------------------------------------------------------------- */
+
+-- SC2 - Ordens de producao (beneficiamento e TSI)
+CREATE TABLE dbo.SC2010 (
+    C2_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C2_NUM       VARCHAR(6)  NOT NULL DEFAULT ' ',
+    C2_ITEM      VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C2_SEQUEN    VARCHAR(3)  NOT NULL DEFAULT ' ',
+    C2_PRODUTO   VARCHAR(15) NOT NULL DEFAULT ' ',
+    C2_LOCAL     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C2_QUANT     FLOAT       NOT NULL DEFAULT 0,     -- quantidade planejada
+    C2_QUJE      FLOAT       NOT NULL DEFAULT 0,     -- quantidade ja produzida
+    C2_PERDA     FLOAT       NOT NULL DEFAULT 0,
+    C2_EMISSAO   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    C2_DATPRI    VARCHAR(8)  NOT NULL DEFAULT ' ',   -- previsao de inicio
+    C2_DATPRF    VARCHAR(8)  NOT NULL DEFAULT ' ',   -- previsao de fim
+    C2_DATRF     VARCHAR(8)  NOT NULL DEFAULT ' ',   -- data real de encerramento
+    C2_TPOP      VARCHAR(1)  NOT NULL DEFAULT ' ',   -- F firme, P prevista
+    C2_XTIPO     VARCHAR(3)  NOT NULL DEFAULT ' ',   -- BEN beneficiamento, TSI tratamento
+    C2_XLOTORI   VARCHAR(10) NOT NULL DEFAULT ' ',   -- lote de origem consumido
+    C2_XRECTSI   VARCHAR(6)  NOT NULL DEFAULT ' ',   -- receita de TSI (ZA4)
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SC2010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SC20101 ON dbo.SC2010 (C2_FILIAL, C2_NUM, C2_ITEM, C2_SEQUEN, R_E_C_D_E_L_);
+
+-- SD3 - Movimentacoes internas (recebimento simplificado, requisicoes e producoes de OP, descarte)
+CREATE TABLE dbo.SD3010 (
+    D3_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D3_TM        VARCHAR(3)  NOT NULL DEFAULT ' ',   -- < 500 entrada, >= 500 saida
+    D3_COD       VARCHAR(15) NOT NULL DEFAULT ' ',
+    D3_UM        VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D3_QUANT     FLOAT       NOT NULL DEFAULT 0,
+    D3_CF        VARCHAR(3)  NOT NULL DEFAULT ' ',   -- DE0, RE0, RE1, PR0
+    D3_OP        VARCHAR(14) NOT NULL DEFAULT ' ',
+    D3_LOCAL     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D3_DOC       VARCHAR(9)  NOT NULL DEFAULT ' ',
+    D3_EMISSAO   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    D3_LOTECTL   VARCHAR(10) NOT NULL DEFAULT ' ',
+    D3_DTVALID   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    D3_CUSTO1    FLOAT       NOT NULL DEFAULT 0,
+    D3_NUMSEQ    VARCHAR(6)  NOT NULL DEFAULT ' ',
+    D3_ESTORNO   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SD3010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE INDEX SD30101 ON dbo.SD3010 (D3_FILIAL, D3_OP, D3_COD, D3_LOCAL);
+CREATE INDEX SD30102 ON dbo.SD3010 (D3_FILIAL, D3_COD, D3_LOCAL, D3_LOTECTL);
+
+-- SB8 - Saldos por lote
+CREATE TABLE dbo.SB8010 (
+    B8_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B8_PRODUTO   VARCHAR(15) NOT NULL DEFAULT ' ',
+    B8_LOCAL     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B8_LOTECTL   VARCHAR(10) NOT NULL DEFAULT ' ',
+    B8_NUMLOTE   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    B8_DATA      VARCHAR(8)  NOT NULL DEFAULT ' ',
+    B8_DTVALID   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    B8_QTDORI    FLOAT       NOT NULL DEFAULT 0,
+    B8_SALDO     FLOAT       NOT NULL DEFAULT 0,
+    B8_EMPENHO   FLOAT       NOT NULL DEFAULT 0,
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SB8010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE INDEX SB80101 ON dbo.SB8010 (B8_FILIAL, B8_PRODUTO, B8_LOCAL, B8_LOTECTL);
+
+-- SB2 - Saldos fisico-financeiros por produto/armazem
+CREATE TABLE dbo.SB2010 (
+    B2_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B2_COD       VARCHAR(15) NOT NULL DEFAULT ' ',
+    B2_LOCAL     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    B2_QATU      FLOAT       NOT NULL DEFAULT 0,
+    B2_VATU1     FLOAT       NOT NULL DEFAULT 0,
+    B2_CM1       FLOAT       NOT NULL DEFAULT 0,
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SB2010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SB20101 ON dbo.SB2010 (B2_FILIAL, B2_COD, B2_LOCAL, R_E_C_D_E_L_);
+
+-- ZA2 - Complemento do lote de semente (customizada)
+CREATE TABLE dbo.ZA2010 (
+    ZA2_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    ZA2_LOTE     VARCHAR(10) NOT NULL DEFAULT ' ',
+    ZA2_PRODUT   VARCHAR(15) NOT NULL DEFAULT ' ',
+    ZA2_SAFRA    VARCHAR(4)  NOT NULL DEFAULT ' ',   -- 2526
+    ZA2_CATEG    VARCHAR(2)  NOT NULL DEFAULT ' ',   -- C1, C2, S1, S2
+    ZA2_PENEIR   VARCHAR(4)  NOT NULL DEFAULT ' ',   -- peneira de classificacao
+    ZA2_LOTORI   VARCHAR(10) NOT NULL DEFAULT ' ',   -- lote de origem
+    ZA2_CAMPO    VARCHAR(20) NOT NULL DEFAULT ' ',   -- campo de producao / cooperado
+    ZA2_STATUS   VARCHAR(1)  NOT NULL DEFAULT ' ',   -- A aprovado, R reprovado, N nao se aplica
+    ZA2_DTVALT   VARCHAR(8)  NOT NULL DEFAULT ' ',   -- validade do teste de germinacao
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT ZA2010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX ZA20101 ON dbo.ZA2010 (ZA2_FILIAL, ZA2_LOTE, ZA2_PRODUT, R_E_C_D_E_L_);
+
+-- ZA3 - Laudos de analise de semente (customizada)
+CREATE TABLE dbo.ZA3010 (
+    ZA3_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    ZA3_LAUDO    VARCHAR(8)  NOT NULL DEFAULT ' ',
+    ZA3_LOTE     VARCHAR(10) NOT NULL DEFAULT ' ',
+    ZA3_PRODUT   VARCHAR(15) NOT NULL DEFAULT ' ',
+    ZA3_DATA     VARCHAR(8)  NOT NULL DEFAULT ' ',
+    ZA3_GERMIN   FLOAT       NOT NULL DEFAULT 0,     -- % germinacao
+    ZA3_VIGOR    FLOAT       NOT NULL DEFAULT 0,     -- % vigor (envelhecimento acelerado)
+    ZA3_PUREZA   FLOAT       NOT NULL DEFAULT 0,     -- % pureza fisica
+    ZA3_UMIDAD   FLOAT       NOT NULL DEFAULT 0,     -- % umidade
+    ZA3_RESULT   VARCHAR(1)  NOT NULL DEFAULT ' ',   -- A aprovado, R reprovado
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT ZA3010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX ZA30101 ON dbo.ZA3010 (ZA3_FILIAL, ZA3_LAUDO, R_E_C_D_E_L_);
+
+/* ---------------------------------------------------------------------
+   EXPEDICAO (pedido -> carga -> nota de saida)
+   --------------------------------------------------------------------- */
+
+-- SC5 - Pedido de venda (cabecalho)
+CREATE TABLE dbo.SC5010 (
+    C5_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C5_NUM       VARCHAR(6)  NOT NULL DEFAULT ' ',
+    C5_TIPO      VARCHAR(1)  NOT NULL DEFAULT ' ',
+    C5_CLIENTE   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    C5_LOJACLI   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C5_EMISSAO   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    C5_TRANSP    VARCHAR(6)  NOT NULL DEFAULT ' ',
+    C5_CONDPAG   VARCHAR(3)  NOT NULL DEFAULT ' ',
+    C5_NOTA      VARCHAR(9)  NOT NULL DEFAULT ' ',
+    C5_SERIE     VARCHAR(3)  NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SC5010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SC50101 ON dbo.SC5010 (C5_FILIAL, C5_NUM, R_E_C_D_E_L_);
+
+-- SC6 - Pedido de venda (itens)
+CREATE TABLE dbo.SC6010 (
+    C6_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C6_NUM       VARCHAR(6)  NOT NULL DEFAULT ' ',
+    C6_ITEM      VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C6_PRODUTO   VARCHAR(15) NOT NULL DEFAULT ' ',
+    C6_QTDVEN    FLOAT       NOT NULL DEFAULT 0,
+    C6_PRCVEN    FLOAT       NOT NULL DEFAULT 0,
+    C6_VALOR     FLOAT       NOT NULL DEFAULT 0,
+    C6_TES       VARCHAR(3)  NOT NULL DEFAULT ' ',
+    C6_LOCAL     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    C6_LOTECTL   VARCHAR(10) NOT NULL DEFAULT ' ',
+    C6_ENTREG    VARCHAR(8)  NOT NULL DEFAULT ' ',
+    C6_QTDENT    FLOAT       NOT NULL DEFAULT 0,
+    C6_NOTA      VARCHAR(9)  NOT NULL DEFAULT ' ',
+    C6_SERIE     VARCHAR(3)  NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SC6010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SC60101 ON dbo.SC6010 (C6_FILIAL, C6_NUM, C6_ITEM, C6_PRODUTO, R_E_C_D_E_L_);
+
+-- DAK - Cargas (montagem de carga OMS)
+CREATE TABLE dbo.DAK010 (
+    DAK_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    DAK_COD      VARCHAR(6)  NOT NULL DEFAULT ' ',
+    DAK_SEQCAR   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    DAK_DATA     VARCHAR(8)  NOT NULL DEFAULT ' ',
+    DAK_CAMINH   VARCHAR(8)  NOT NULL DEFAULT ' ',   -- placa do veiculo
+    DAK_MOTORI   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    DAK_PESO     FLOAT       NOT NULL DEFAULT 0,
+    DAK_FEZNF    VARCHAR(1)  NOT NULL DEFAULT ' ',   -- 1 = notas geradas
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT DAK010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX DAK0101 ON dbo.DAK010 (DAK_FILIAL, DAK_COD, DAK_SEQCAR, R_E_C_D_E_L_);
+
+-- DAI - Itens da carga (pedidos)
+CREATE TABLE dbo.DAI010 (
+    DAI_FILIAL   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    DAI_COD      VARCHAR(6)  NOT NULL DEFAULT ' ',
+    DAI_SEQCAR   VARCHAR(2)  NOT NULL DEFAULT ' ',
+    DAI_SEQUEN   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    DAI_PEDIDO   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    DAI_CLIENT   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    DAI_LOJA     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    DAI_PESO     FLOAT       NOT NULL DEFAULT 0,
+    DAI_NFISCA   VARCHAR(9)  NOT NULL DEFAULT ' ',
+    DAI_SERIE    VARCHAR(3)  NOT NULL DEFAULT ' ',
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT DAI010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE INDEX DAI0101 ON dbo.DAI010 (DAI_FILIAL, DAI_COD, DAI_SEQCAR, DAI_PEDIDO);
+
+-- SF2 - Nota fiscal de saida (cabecalho)
+CREATE TABLE dbo.SF2010 (
+    F2_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    F2_DOC       VARCHAR(9)  NOT NULL DEFAULT ' ',
+    F2_SERIE     VARCHAR(3)  NOT NULL DEFAULT ' ',
+    F2_CLIENTE   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    F2_LOJA      VARCHAR(2)  NOT NULL DEFAULT ' ',
+    F2_EMISSAO   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    F2_TRANSP    VARCHAR(6)  NOT NULL DEFAULT ' ',
+    F2_CARGA     VARCHAR(6)  NOT NULL DEFAULT ' ',
+    F2_PBRUTO    FLOAT       NOT NULL DEFAULT 0,
+    F2_VALMERC   FLOAT       NOT NULL DEFAULT 0,
+    F2_VALBRUT   FLOAT       NOT NULL DEFAULT 0,
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SF2010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE UNIQUE INDEX SF20101 ON dbo.SF2010 (F2_FILIAL, F2_DOC, F2_SERIE, F2_CLIENTE, F2_LOJA, R_E_C_D_E_L_);
+
+-- SD2 - Nota fiscal de saida (itens) - baixa o estoque do lote
+CREATE TABLE dbo.SD2010 (
+    D2_FILIAL    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D2_DOC       VARCHAR(9)  NOT NULL DEFAULT ' ',
+    D2_SERIE     VARCHAR(3)  NOT NULL DEFAULT ' ',
+    D2_ITEM      VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D2_COD       VARCHAR(15) NOT NULL DEFAULT ' ',
+    D2_UM        VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D2_QUANT     FLOAT       NOT NULL DEFAULT 0,
+    D2_PRCVEN    FLOAT       NOT NULL DEFAULT 0,
+    D2_TOTAL     FLOAT       NOT NULL DEFAULT 0,
+    D2_TES       VARCHAR(3)  NOT NULL DEFAULT ' ',
+    D2_CF        VARCHAR(5)  NOT NULL DEFAULT ' ',   -- CFOP
+    D2_LOCAL     VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D2_LOTECTL   VARCHAR(10) NOT NULL DEFAULT ' ',
+    D2_PEDIDO    VARCHAR(6)  NOT NULL DEFAULT ' ',
+    D2_ITEMPV    VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D2_CLIENTE   VARCHAR(6)  NOT NULL DEFAULT ' ',
+    D2_LOJA      VARCHAR(2)  NOT NULL DEFAULT ' ',
+    D2_EMISSAO   VARCHAR(8)  NOT NULL DEFAULT ' ',
+    D2_CUSTO1    FLOAT       NOT NULL DEFAULT 0,
+    D_E_L_E_T_   VARCHAR(1)  NOT NULL DEFAULT ' ',
+    R_E_C_N_O_   INT IDENTITY(1,1) NOT NULL,
+    R_E_C_D_E_L_ INT NOT NULL DEFAULT 0,
+    CONSTRAINT SD2010_PK PRIMARY KEY (R_E_C_N_O_)
+);
+CREATE INDEX SD20101 ON dbo.SD2010 (D2_FILIAL, D2_DOC, D2_SERIE, D2_CLIENTE, D2_LOJA);
+CREATE INDEX SD20102 ON dbo.SD2010 (D2_FILIAL, D2_COD, D2_LOCAL, D2_LOTECTL);
+GO
